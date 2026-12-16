@@ -90,7 +90,7 @@ npx -p newman -p newman-reporter-htmlextra newman run postman/DinoMarket.postman
 | 2 | Попуст за количина: 10+ парчиња од ист производ → дополнителни 5% на ставката |
 | 3 | Купон: % попуст на целата нарачка, само ако е активен и меѓузбирот ≥ минималниот износ |
 | 4 | ДДВ по ставка, на износот по купонот: 18% (стандардна), 10% (повластена), 5% (преференцијална) |
-| 5 | Достава: 150 ден. ако има физички производ и износот по купонот < 3.000 ден.; инаку бесплатна |
+| 5 | Достава: 150 ден. ако има физички производ и меѓузбирот (пред купонот) < 3.000 ден.; инаку бесплатна |
 | 6 | Нарачка само со услуги → нема достава |
 | 7 | Вкупно = меѓузбир − попуст од купон + ДДВ + достава |
 
@@ -118,28 +118,37 @@ npx -p newman -p newman-reporter-htmlextra newman run postman/DinoMarket.postman
 
 ## Тестови
 
-```
-src/test/java/com/dinomarket/
-├── DinoMarketApplicationTests.java          контекстот се стартува
-├── service/
-│   ├── PriceCalculatorTest.java             JUnit 5: примери за секое правило за цени
-│   ├── PriceCalculatorPropertiesTest.java   ⭐ jqwik: својства, 1000 случајни примери секое
-│   └── CartServiceTest.java                 JUnit 5 + Mockito: кошничка без база
-└── web/
-    ├── CartControllerTest.java              ⭐ MockMvc: HTML страници, redirect, flash пораки
-    └── api/CartApiControllerTest.java       ⭐ MockMvc: REST API, статус кодови, JSON, валидација
-```
+| Алатка / техника | Тест класа | Што тестира |
+|---|---|---|
+| JUnit 5 (ISP, гранични вредности) | `service/PriceCalculatorTest` | секое правило за цени, граници (9/10 парчиња, 2.999,99/3.000 ден.), регресиски тестови |
+| ⭐ **jqwik** (property-based) | `service/PriceCalculatorPropertiesTest` | 11 својства × 1000 случајни кошнички; го најде баг #1 |
+| JUnit 5 + Mockito | `service/CartServiceTest` | кошничка: количина, залиха, купони (базата е mock) |
+| JUnit 5 + Mockito | `service/CheckoutServiceTest` | нарачка: намалување залиха, „сè или ништо“, купон во нарачката |
+| JUnit 5 + Mockito | `service/CatalogServiceTest` | подкатегории на сите нивоа, патека, пребарување |
+| ⭐ **Spring MVC Test (MockMvc)** | `web/CartControllerTest` | HTML страници: view, model, redirect, flash пораки |
+| ⭐ **Spring MVC Test (MockMvc)** | `web/api/CartApiControllerTest` | REST API: статус кодови, JSON, валидација, грешки |
+| ⭐ **PIT** (mutation testing) | — (ги користи тестовите погоре) | mutation score за `service.*` и `model.*` |
+| ⭐ **JaCoCo** | — | покриеност на кодот (линии, гранки) |
+| Postman + ⭐ **Newman** | `postman/DinoMarket.postman_collection.json` | 47 барања, 119 проверки врз вистинската апликација |
 
-Стартување: во IntelliJ десен клик на `src/test/java` → **Run 'All Tests'**, или `mvn test`.
+### Стартување
+
+| Што | Команда | Извештај |
+|---|---|---|
+| Сите тестови + покриеност | `mvn test` | `target/site/jacoco/index.html` |
+| Mutation testing | `mvn test-compile org.pitest:pitest-maven:mutationCoverage` | `target/pit-reports/index.html` |
+| REST API (апликацијата мора да работи) | `npx newman run postman/DinoMarket.postman_collection.json` | конзола |
+
+Во IntelliJ: десен клик на `src/test/java` → **Run 'All Tests'** (или **Run with Coverage**).
 
 ## Пронајдени багови
 
-### Баг #1: купонот може да ја зголеми цената (пронајден со jqwik)
+### Баг #1: купонот можеше да ја зголеми цената (пронајден со jqwik, ✅ поправен)
 
-Својството `couponNeverIncreasesTotal` во `PriceCalculatorPropertiesTest` **паѓа**.
-jqwik наоѓа контрапример како овој:
+Својството `couponNeverIncreasesTotal` („купонот никогаш не ја зголемува вкупната цена“) падна.
+jqwik го најде и го смали (shrinking) овој контрапример:
 
-| | Без купон | Со купон 1% |
+| | Без купон | Со купон 1% (пред поправката) |
 |---|---|---|
 | Меѓузбир | 3.000,00 | 3.000,00 |
 | Попуст | 0 | −30,00 |
@@ -147,8 +156,8 @@ jqwik наоѓа контрапример како овој:
 | Достава | **0** (≥ 3.000) | **150,00** (2.970 < 3.000) |
 | **Вкупно** | **3.540,00** | **3.654,60** ❌ |
 
-Купонот го спушта износот под прагот за бесплатна достава, па купувачот плаќа повеќе.
-Примерите во `PriceCalculatorTest` не го фатија ова.
+Купонот го спушташе износот под прагот за бесплатна достава, па купувачот плаќаше повеќе.
+Ниеден од 23-те тестови со рачно избрани примери во `PriceCalculatorTest` не го фати ова.
 
 **Поправка** во `PriceCalculator.calculate()`: прагот за достава се проверува на меѓузбирот **пред** купонот:
 
@@ -158,6 +167,9 @@ BigDecimal shipping = calculateShipping(afterCoupon, hasPhysicalProduct);
 // после:
 BigDecimal shipping = calculateShipping(subtotal, hasPhysicalProduct);
 ```
+
+По поправката: 3.000 + купон 1% = **3.504,60 ден.** (помалку од 3.540). Смалениот контрапример е зачуван
+како регресиски тест во `PriceCalculatorTest` → „Регресиски тестови“.
 
 ## Структура
 
