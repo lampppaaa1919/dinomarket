@@ -19,6 +19,9 @@
     <properties>
         <java.version>17</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Празна вредност ако JaCoCo не е стартуван (на пр. кога PIT се пушта сам);
+             JaCoCo prepare-agent ја пополнува со својот агент. -->
+        <argLine></argLine>
     </properties>
 
     <dependencies>
@@ -126,6 +129,11 @@
                     <outputFormats>
                         <outputFormat>HTML</outputFormat>
                     </outputFormats>
+                    <!-- PIT не го чита surefire argLine (JaCoCo агентот), туку свои JVM аргументи -->
+                    <parseSurefireArgLine>false</parseSurefireArgLine>
+                    <jvmArgs>
+                        <value>-Dfile.encoding=UTF-8</value>
+                    </jvmArgs>
                     <threads>2</threads>
                     <timestampedReports>false</timestampedReports>
                     <failWhenNoMutations>false</failWhenNoMutations>
