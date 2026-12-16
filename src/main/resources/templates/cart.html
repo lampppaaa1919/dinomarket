@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="mk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Кошничка')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<div th:replace="~{fragments :: messages}"></div>
+
+<main class="container">
+    <h1>Кошничка</h1>
+
+    <p th:if="${#lists.isEmpty(summary.lines)}" data-testid="empty-cart">
+        Кошничката е празна. <a th:href="@{/}">Продолжи со купување</a>
+    </p>
+
+    <th:block th:unless="${#lists.isEmpty(summary.lines)}">
+        <table class="cart-table" data-testid="cart-table">
+            <thead>
+            <tr>
+                <th>Производ</th>
+                <th>Цена по единица</th>
+                <th>Количина</th>
+                <th>Износ</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="line : ${summary.lines}" th:attr="data-testid='cart-row-' + ${line.product.id}">
+                <td>
+                    <a th:href="@{/products/{id}(id=${line.product.id})}" th:text="${line.product.name}"
+                       data-testid="cart-item-name"></a>
+                    <div th:if="${line.bulkDiscount}" class="badge" data-testid="bulk-discount">
+                        -5% за количина
+                    </div>
+                </td>
+                <td data-testid="cart-item-unit-price" th:text="${@money.format(line.discountedUnitPrice)}"></td>
+                <td>
+                    <div class="qty-controls">
+                        <form th:action="@{/cart/decrease/{id}(id=${line.product.id})}" method="post">
+                            <button type="submit" data-testid="decrease-button" aria-label="Намали">−</button>
+                        </form>
+                        <form th:action="@{/cart/update}" method="post" class="qty-form">
+                            <input type="hidden" name="productId" th:value="${line.product.id}">
+                            <input type="number" name="quantity" th:value="${line.quantity}" min="0"
+                                   th:max="${maxQuantity}" data-testid="cart-item-quantity" aria-label="Количина">
+                            <button type="submit" data-testid="update-button">Промени</button>
+                        </form>
+                        <form th:action="@{/cart/increase/{id}(id=${line.product.id})}" method="post">
+                            <button type="submit" data-testid="increase-button" aria-label="Зголеми">+</button>
+                        </form>
+                    </div>
+                </td>
+                <td data-testid="cart-item-total" th:text="${@money.format(line.lineTotal)}"></td>
+                <td>
+                    <form th:action="@{/cart/remove/{id}(id=${line.product.id})}" method="post">
+                        <button type="submit" class="btn-link" data-testid="remove-button">Отстрани</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div class="cart-bottom">
+            <div class="coupon-box">
+                <h3>Купон</h3>
+                <div th:if="${summary.appliedCoupon}" data-testid="applied-coupon">
+                    Применет купон: <strong th:text="${summary.appliedCoupon}"></strong>
+                    <form th:action="@{/cart/coupon/remove}" method="post" class="inline">
+                        <button type="submit" class="btn-link" data-testid="remove-coupon">Отстрани</button>
+                    </form>
+                </div>
+                <div th:if="${summary.couponRejected}" class="alert alert-warning" data-testid="coupon-rejected">
+                    Купонот „<span th:text="${cart.couponCode}"></span>“ не е применет: износот е под минимумот за купонот.
+                </div>
+                <form th:action="@{/cart/coupon}" method="post" data-testid="coupon-form">
+                    <input type="text" name="code" placeholder="Код на купон" data-testid="coupon-input"
+                           aria-label="Код на купон">
+                    <button type="submit" data-testid="apply-coupon">Примени</button>
+                </form>
+            </div>
+
+            <table class="summary" data-testid="summary">
+                <tr>
+                    <td>Меѓузбир</td>
+                    <td data-testid="summary-subtotal" th:text="${@money.format(summary.subtotal)}"></td>
+                </tr>
+                <tr th:if="${summary.couponDiscount.signum() > 0}">
+                    <td>Попуст од купон</td>
+                    <td data-testid="summary-discount" th:text="'−' + ${@money.format(summary.couponDiscount)}"></td>
+                </tr>
+                <tr>
+                    <td>ДДВ</td>
+                    <td data-testid="summary-vat" th:text="${@money.format(summary.vat)}"></td>
+                </tr>
+                <tr>
+                    <td>Достава</td>
+                    <td data-testid="summary-shipping"
+                        th:text="${summary.shipping.signum() == 0} ? 'Бесплатна' : ${@money.format(summary.shipping)}"></td>
+                </tr>
+                <tr class="total">
+                    <td>Вкупно</td>
+                    <td data-testid="summary-total" th:text="${@money.format(summary.total)}"></td>
+                </tr>
+            </table>
+        </div>
+
+        <form th:action="@{/checkout}" method="post" class="checkout-form">
+            <button type="submit" class="btn-primary" data-testid="checkout-button">Нарачај</button>
+        </form>
+    </th:block>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

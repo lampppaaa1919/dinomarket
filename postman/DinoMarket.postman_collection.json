@@ -1,0 +1,1885 @@
+{
+  "info": {
+    "_postman_id": "8ea3b93b-5700-45f7-8478-850a51e04660",
+    "name": "DinoMarket REST API",
+    "description": "Тестови за REST API-то на DinoMarket. Барањата треба да се извршуваат по редослед (Collection Runner или Newman), бидејќи користат заедничка кошничка (сесија) и променливи.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Каталог",
+      "description": "Категории, подкатегории, пребарување и производи.",
+      "item": [
+        {
+          "name": "Празнење на кошничката (почетна состојба)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Кошничката е празна\", () => pm.expect(pm.response.json().items).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Сите категории (дрво)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const cats = pm.response.json();",
+                  "pm.test(\"Има најмалку една категорија\", () => pm.expect(cats.length).to.be.above(0));",
+                  "pm.test(\"Главните категории немаат родител\", () => cats.forEach(c => pm.expect(c.parentId).to.be.null));",
+                  "pm.test(\"Секоја категорија има листа подкатегории\", () => cats.forEach(c => pm.expect(c.children).to.be.an(\"array\")));",
+                  "const withChildren = cats.find(c => c.children.length > 0);",
+                  "pm.collectionVariables.set(\"rootCategoryId\", withChildren.id);",
+                  "pm.collectionVariables.set(\"subCategoryId\", withChildren.children[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Една категорија",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{rootCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{rootCategoryId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const c = pm.response.json();",
+                  "pm.test(\"Точно id\", () => pm.expect(c.id).to.eql(Number(pm.collectionVariables.get(\"rootCategoryId\"))));",
+                  "pm.test(\"Подкатегориите покажуваат кон родителот\", () => c.children.forEach(ch => pm.expect(ch.parentId).to.eql(c.id)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Производи во главна категорија (вклучува подкатегории)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{rootCategoryId}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{rootCategoryId}}",
+                "products"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const all = pm.response.json();",
+                  "pm.collectionVariables.set(\"rootProductCount\", all.length);",
+                  "pm.test(\"Има производи\", () => pm.expect(all.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Производи во подкатегорија (подмножество од главната)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/{{subCategoryId}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{subCategoryId}}",
+                "products"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const sub = pm.response.json();",
+                  "pm.test(\"Подкатегоријата има помалку или еднакво производи од главната\", () =>",
+                  "    pm.expect(sub.length).to.be.at.most(Number(pm.collectionVariables.get(\"rootProductCount\"))));",
+                  "pm.test(\"Сите се од таа подкатегорија\", () =>",
+                  "    sub.forEach(p => pm.expect(p.categoryId).to.eql(Number(pm.collectionVariables.get(\"subCategoryId\")))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Непостоечка категорија → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories/99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "99999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Порака за грешка содржи „не постои“\", () => pm.expect(pm.response.json().message).to.include(\"не постои\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Пребарување: USB-C полнач",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?search=USB-C",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "USB-C"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const p = pm.response.json()[0];",
+                  "pm.test(\"Пронајден е полначот\", () => pm.expect(p.name).to.include(\"USB-C\"));",
+                  "pm.test(\"Цена 1490, без попуст\", () => { pm.expect(Number(p.price)).to.eql(1490); pm.expect(Number(p.discountedPrice)).to.eql(1490); });",
+                  "pm.test(\"ДДВ 18%\", () => pm.expect(p.vatPercent).to.eql(18));",
+                  "pm.collectionVariables.set(\"chargerId\", p.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Пребарување: производ без залиха (Gamer X)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?search=Gamer X",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Gamer X"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const p = pm.response.json()[0];",
+                  "pm.test(\"Нема залиха\", () => { pm.expect(p.stock).to.eql(0); pm.expect(p.inStock).to.be.false; });",
+                  "pm.collectionVariables.set(\"outOfStockId\", p.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Пребарување: производ со мала залиха (Dino Air)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?search=Dino Air",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Dino Air"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const p = pm.response.json()[0];",
+                  "pm.test(\"Залиха 2\", () => pm.expect(p.stock).to.eql(2));",
+                  "pm.collectionVariables.set(\"lowStockId\", p.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Пребарување: производ со попуст (Dino Pro)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?search=Dino Pro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Dino Pro"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const p = pm.response.json()[0];",
+                  "pm.test(\"Попуст 10%: 54990 → 49491\", () => {",
+                  "    pm.expect(p.discountPercent).to.eql(10);",
+                  "    pm.expect(Number(p.discountedPrice)).to.eql(49491);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Пребарување: услуга (Поправка на лаптоп)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?search=Поправка на лаптоп",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Поправка на лаптоп"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const p = pm.response.json()[0];",
+                  "pm.test(\"Тип SERVICE\", () => pm.expect(p.type).to.eql(\"SERVICE\"));",
+                  "pm.test(\"Услугата нема залиха (null) и секогаш е достапна\", () => { pm.expect(p.stock).to.be.null; pm.expect(p.inStock).to.be.true; });",
+                  "pm.collectionVariables.set(\"serviceId\", p.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Пребарување без резултати",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?search=nepostoi-xyz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "nepostoi-xyz"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Празна листа\", () => pm.expect(pm.response.json()).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Непостоечки производ → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "99999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Порака за грешка содржи „не постои“\", () => pm.expect(pm.response.json().message).to.include(\"не постои\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Невалидно id (текст) → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "abc"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Кошничка",
+      "description": "Додавање, валидација на количина и залиха.",
+      "item": [
+        {
+          "name": "Додавање 2× полнач",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{chargerId}},\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const cart = pm.response.json();",
+                  "pm.test(\"Една ставка, 2 парчиња\", () => { pm.expect(cart.items).to.have.lengthOf(1); pm.expect(cart.totalQuantity).to.eql(2); });",
+                  "pm.test(\"Меѓузбир 2×1490 = 2980\", () => pm.expect(Number(pm.response.json().subtotal)).to.eql(2980));",
+                  "pm.test(\"ДДВ 18% = 536.4\", () => pm.expect(Number(pm.response.json().vat)).to.eql(536.4));",
+                  "pm.test(\"Достава (под 3000) = 150\", () => pm.expect(Number(pm.response.json().shipping)).to.eql(150));",
+                  "pm.test(\"Вкупно = 3666.4\", () => pm.expect(Number(pm.response.json().total)).to.eql(3666.4));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Уште 1× полнач (количините се собираат)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{chargerId}},\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"3 парчиња во една ставка\", () => { pm.expect(pm.response.json().items).to.have.lengthOf(1); pm.expect(pm.response.json().items[0].quantity).to.eql(3); });",
+                  "pm.test(\"Бесплатна достава (4470 ≥ 3000) = 0\", () => pm.expect(Number(pm.response.json().shipping)).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Враќање на 2× (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items/{{chargerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items",
+                "{{chargerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Количина 2\", () => pm.expect(pm.response.json().items[0].quantity).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Производ без залиха → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{outOfStockId}},\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Порака за грешка содржи „Нема доволно залиха“\", () => pm.expect(pm.response.json().message).to.include(\"Нема доволно залиха\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Повеќе од залихата (3 од 2) → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{lowStockId}},\n  \"quantity\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Порака за грешка содржи „Достапно: 2“\", () => pm.expect(pm.response.json().message).to.include(\"Достапно: 2\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Количина 0 → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{chargerId}},\n  \"quantity\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Порака за грешка содржи „најмалку 1“\", () => pm.expect(pm.response.json().message).to.include(\"најмалку 1\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Количина 100 → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{chargerId}},\n  \"quantity\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Порака за грешка содржи „најмногу 99“\", () => pm.expect(pm.response.json().message).to.include(\"најмногу 99\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Негативна количина → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{chargerId}},\n  \"quantity\": -5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Без productId → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Порака за грешка содржи „productId“\", () => pm.expect(pm.response.json().message).to.include(\"productId\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Непостоечки производ → 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": 99999,\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Невалиден JSON → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"productId\": ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Кошничката е непроменета по грешките",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const cart = pm.response.json();",
+                  "pm.test(\"Само полначот, 2 парчиња\", () => { pm.expect(cart.items).to.have.lengthOf(1); pm.expect(cart.totalQuantity).to.eql(2); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Купони и пресметки",
+      "description": "Купони, попуст за количина, ДДВ и достава.",
+      "item": [
+        {
+          "name": "Купон DINO10 (10%, мин. 1000)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/coupon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "coupon"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"DINO10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Купонот е применет\", () => { pm.expect(pm.response.json().coupon).to.eql(\"DINO10\"); pm.expect(pm.response.json().couponRejected).to.be.false; });",
+                  "pm.test(\"subtotal = 2980\", () => pm.expect(Number(pm.response.json().subtotal)).to.eql(2980));",
+                  "pm.test(\"Попуст 10% = 298\", () => pm.expect(Number(pm.response.json().couponDiscount)).to.eql(298));",
+                  "pm.test(\"ДДВ на износ по купон (2682 × 18%) = 482.76\", () => pm.expect(Number(pm.response.json().vat)).to.eql(482.76));",
+                  "pm.test(\"shipping = 150\", () => pm.expect(Number(pm.response.json().shipping)).to.eql(150));",
+                  "pm.test(\"total = 3314.76\", () => pm.expect(Number(pm.response.json().total)).to.eql(3314.76));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Неактивен купон SUMMER25 → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/coupon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "coupon"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SUMMER25\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Порака за грешка содржи „не е активен“\", () => pm.expect(pm.response.json().message).to.include(\"не е активен\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Непостоечки купон → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/coupon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "coupon"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"NEMA-TAKOV\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Празен код → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/coupon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "coupon"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Порака за грешка содржи „задолжителен“\", () => pm.expect(pm.response.json().message).to.include(\"задолжителен\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Попуст за количина: 10× полнач",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items/{{chargerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items",
+                "{{chargerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Означен попуст за количина\", () => pm.expect(pm.response.json().items[0].bulkDiscount).to.be.true);",
+                  "pm.test(\"Меѓузбир 14900 − 5% = 14155\", () => pm.expect(Number(pm.response.json().subtotal)).to.eql(14155));",
+                  "pm.test(\"couponDiscount = 1415.5\", () => pm.expect(Number(pm.response.json().couponDiscount)).to.eql(1415.5));",
+                  "pm.test(\"vat = 2293.11\", () => pm.expect(Number(pm.response.json().vat)).to.eql(2293.11));",
+                  "pm.test(\"Бесплатна достава = 0\", () => pm.expect(Number(pm.response.json().shipping)).to.eql(0));",
+                  "pm.test(\"total = 15032.61\", () => pm.expect(Number(pm.response.json().total)).to.eql(15032.61));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9× полнач: без попуст за количина",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items/{{chargerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items",
+                "{{chargerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 9\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Нема попуст за количина\", () => pm.expect(pm.response.json().items[0].bulkDiscount).to.be.false);",
+                  "pm.test(\"subtotal = 13410\", () => pm.expect(Number(pm.response.json().subtotal)).to.eql(13410));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Отстранување на купонот",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/coupon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "coupon"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Нема купон\", () => pm.expect(pm.response.json().coupon).to.be.null);",
+                  "pm.test(\"couponDiscount = 0\", () => pm.expect(Number(pm.response.json().couponDiscount)).to.eql(0));",
+                  "pm.test(\"Вкупно 13410 + 18% = 15823.8\", () => pm.expect(Number(pm.response.json().total)).to.eql(15823.8));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Купон под минимум (BIG20, мин. 50000)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/coupon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "coupon"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"big20\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Прифатен, но не применет (couponRejected)\", () => {",
+                  "    pm.expect(pm.response.json().coupon).to.be.null;",
+                  "    pm.expect(pm.response.json().couponRejected).to.be.true;",
+                  "});",
+                  "pm.test(\"couponDiscount = 0\", () => pm.expect(Number(pm.response.json().couponDiscount)).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Отстранување на ставката",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items/{{chargerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items",
+                "{{chargerId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Кошничката е празна\", () => pm.expect(pm.response.json().items).to.have.lengthOf(0));",
+                  "pm.test(\"total = 0\", () => pm.expect(Number(pm.response.json().total)).to.eql(0));",
+                  "pm.test(\"Празна кошничка нема достава = 0\", () => pm.expect(Number(pm.response.json().shipping)).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Само услуга: без достава",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{serviceId}},\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Услугите не бараат достава = 0\", () => pm.expect(Number(pm.response.json().shipping)).to.eql(0));",
+                  "pm.test(\"1500 + 18% = 1770\", () => pm.expect(Number(pm.response.json().total)).to.eql(1770));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Услуга: количина над „залиха“ е дозволена",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items/{{serviceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items",
+                "{{serviceId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH на 0 ја отстранува ставката",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items/{{serviceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items",
+                "{{serviceId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Кошничката е празна\", () => pm.expect(pm.response.json().items).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Нарачка",
+      "description": "Завршување на нарачка и намалување на залиха.",
+      "item": [
+        {
+          "name": "Нарачка со празна кошничка → 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/checkout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "checkout"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Порака за грешка содржи „празна“\", () => pm.expect(pm.response.json().message).to.include(\"празна\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Залиха на полначот пред нарачката",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{chargerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{chargerId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.collectionVariables.set(\"chargerStockBefore\", pm.response.json().stock);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Додавање полнач",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{chargerId}},\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Додавање услуга",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{serviceId}},\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"subtotal = 2990\", () => pm.expect(Number(pm.response.json().subtotal)).to.eql(2990));",
+                  "pm.test(\"vat = 538.2\", () => pm.expect(Number(pm.response.json().vat)).to.eql(538.2));",
+                  "pm.test(\"shipping = 150\", () => pm.expect(Number(pm.response.json().shipping)).to.eql(150));",
+                  "pm.test(\"total = 3678.2\", () => pm.expect(Number(pm.response.json().total)).to.eql(3678.2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Нарачка → 201 Created",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/checkout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "checkout"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "const order = pm.response.json();",
+                  "pm.test(\"Location header покажува кон нарачката\", () => pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/orders/\" + order.id));",
+                  "pm.test(\"Две ставки\", () => pm.expect(order.lines).to.have.lengthOf(2));",
+                  "pm.test(\"total = 3678.2\", () => pm.expect(Number(pm.response.json().total)).to.eql(3678.2));",
+                  "",
+                  "pm.collectionVariables.set(\"orderId\", order.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Детали за нарачката",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"total = 3678.2\", () => pm.expect(Number(pm.response.json().total)).to.eql(3678.2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Залихата е намалена за 1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{chargerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{chargerId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"stock = пред − 1\", () => pm.expect(pm.response.json().stock).to.eql(Number(pm.collectionVariables.get(\"chargerStockBefore\")) - 1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Кошничката е испразнета по нарачката",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Празна\", () => pm.expect(pm.response.json().items).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Непостоечка нарачка → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "99999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ]
+}

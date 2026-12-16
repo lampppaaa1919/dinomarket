@@ -1,0 +1,86 @@
+:root {
+    --green: #2f7d4f;
+    --green-dark: #22603c;
+    --bg: #f6f7f5;
+    --text: #222;
+    --muted: #6b6f6b;
+    --border: #dfe3df;
+    --red: #b3261e;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+}
+
+a { color: var(--green-dark); }
+
+.container { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+
+.site-header { background: var(--green); color: #fff; }
+.header-row { display: flex; align-items: center; gap: 16px; padding-top: 12px; padding-bottom: 12px; flex-wrap: wrap; }
+.logo { color: #fff; font-size: 1.4rem; font-weight: 700; text-decoration: none; }
+.search-form { flex: 1; display: flex; gap: 6px; min-width: 220px; }
+.search-form input { flex: 1; padding: 8px; border: none; border-radius: 4px; }
+.cart-link { color: #fff; font-weight: 600; text-decoration: none; }
+.category-menu { display: flex; gap: 18px; padding-bottom: 10px; flex-wrap: wrap; }
+.category-menu a { color: #e9f5ee; text-decoration: none; }
+.category-menu a:hover { text-decoration: underline; }
+
+main { padding-top: 16px; padding-bottom: 40px; min-height: 70vh; }
+
+button { cursor: pointer; padding: 7px 12px; border: 1px solid var(--border); border-radius: 4px; background: #fff; }
+.btn-primary { background: var(--green); color: #fff; border: none; padding: 10px 18px; font-size: 1rem; }
+.btn-primary:hover { background: var(--green-dark); }
+.btn-link { border: none; background: none; color: var(--red); padding: 0; text-decoration: underline; }
+
+.alert { padding: 10px 14px; border-radius: 4px; margin-top: 12px; }
+.alert-success { background: #e3f4e8; border: 1px solid #b6dfc2; }
+.alert-error { background: #fbe9e7; border: 1px solid #f0bcb6; color: var(--red); }
+.alert-warning { background: #fff6dc; border: 1px solid #f0dca0; }
+
+.category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.category-box { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 12px; }
+.category-title { font-weight: 700; font-size: 1.1rem; }
+.category-box ul { margin: 8px 0 0; padding-left: 18px; }
+
+.subcategories { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.chip { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 4px 12px; text-decoration: none; }
+
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.product-card { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.product-name { font-weight: 600; }
+.product-type { font-size: 0.8rem; color: var(--muted); }
+.price { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.price.big strong { font-size: 1.5rem; }
+.old-price { text-decoration: line-through; color: var(--muted); }
+.badge { display: inline-block; background: #fde7c4; color: #7a4a00; border-radius: 4px; padding: 1px 6px; font-size: 0.8rem; }
+.out-of-stock { color: var(--red); font-size: 0.9rem; }
+.muted { color: var(--muted); }
+
+.breadcrumbs { font-size: 0.9rem; margin-bottom: 8px; }
+.product-detail { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 20px; }
+.add-form { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.add-form input { width: 80px; padding: 8px; }
+
+.cart-table { width: 100%; border-collapse: collapse; background: #fff; }
+.cart-table th, .cart-table td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; }
+.qty-controls { display: flex; gap: 4px; align-items: center; }
+.qty-form { display: flex; gap: 4px; }
+.qty-form input { width: 60px; padding: 6px; }
+
+.cart-bottom { display: flex; justify-content: space-between; gap: 24px; margin-top: 16px; flex-wrap: wrap; }
+.coupon-box { flex: 1; min-width: 260px; }
+.coupon-box input { padding: 7px; }
+.inline { display: inline; }
+.summary { background: #fff; border: 1px solid var(--border); border-radius: 6px; min-width: 300px; }
+.summary td { padding: 8px 12px; }
+.summary td:last-child { text-align: right; }
+.summary .total td { font-weight: 700; font-size: 1.15rem; border-top: 2px solid var(--border); }
+.checkout-form { margin-top: 16px; text-align: right; }
+
+.site-footer { color: var(--muted); font-size: 0.85rem; padding: 20px 0; border-top: 1px solid var(--border); }

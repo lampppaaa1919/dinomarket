@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="mk" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' | DinoMarket'">DinoMarket</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+
+<header th:fragment="header" class="site-header">
+    <div class="container header-row">
+        <a th:href="@{/}" class="logo" data-testid="logo">🦖 DinoMarket</a>
+        <form th:action="@{/search}" method="get" class="search-form" data-testid="search-form">
+            <input type="text" name="q" th:value="${query}" placeholder="Пребарај производи..."
+                   data-testid="search-input" aria-label="Пребарај">
+            <button type="submit" data-testid="search-button">Барај</button>
+        </form>
+        <a th:href="@{/cart}" class="cart-link" data-testid="cart-link">
+            🛒 Кошничка (<span data-testid="cart-count" th:text="${cartCount} ?: 0">0</span>)
+        </a>
+    </div>
+    <nav class="container category-menu" data-testid="category-menu">
+        <a th:each="c : ${menuCategories}" th:href="@{/categories/{id}(id=${c.id})}"
+           th:text="${c.name}" th:attr="data-testid='menu-category-' + ${c.id}">Категорија</a>
+    </nav>
+</header>
+
+<div th:fragment="messages" class="container">
+    <div th:if="${success}" class="alert alert-success" data-testid="success-message" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-error" data-testid="error-message" th:text="${error}"></div>
+</div>
+
+<nav th:fragment="breadcrumbs(path)" class="breadcrumbs" data-testid="breadcrumbs">
+    <a th:href="@{/}">Почетна</a>
+    <span th:each="c : ${path}"> › <a th:href="@{/categories/{id}(id=${c.id})}" th:text="${c.name}"></a></span>
+</nav>
+
+<div th:fragment="productCard(p)" class="product-card" th:attr="data-testid='product-card-' + ${p.id}">
+    <a th:href="@{/products/{id}(id=${p.id})}" class="product-name" th:text="${p.name}">Име</a>
+    <div class="product-type" th:text="${p.type.label}">Производ</div>
+    <div class="price">
+        <span th:if="${p.discountPercent > 0}" class="old-price" th:text="${@money.format(p.price)}"></span>
+        <span th:if="${p.discountPercent > 0}" class="badge" th:text="'-' + ${p.discountPercent} + '%'"></span>
+        <strong th:text="${@money.format(@priceCalculator.discountedUnitPrice(p))}">0 ден.</strong>
+    </div>
+    <div th:unless="${p.inStock}" class="out-of-stock">Нема на залиха</div>
+</div>
+
+<footer th:fragment="footer" class="site-footer">
+    <div class="container">DinoMarket — демо апликација за проект по Софтверски квалитет и тестирање. Цените се без ДДВ.</div>
+</footer>
+
+</body>
+</html>

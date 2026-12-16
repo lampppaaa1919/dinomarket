@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="mk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${category.name})}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<div th:replace="~{fragments :: messages}"></div>
+
+<main class="container">
+    <nav th:replace="~{fragments :: breadcrumbs(${path})}"></nav>
+    <h1 data-testid="category-title" th:text="${category.name}">Категорија</h1>
+
+    <div th:unless="${#lists.isEmpty(category.children)}" class="subcategories" data-testid="subcategory-list">
+        <a th:each="sub : ${category.children}" th:href="@{/categories/{id}(id=${sub.id})}"
+           th:text="${sub.name}" class="chip" th:attr="data-testid='subcategory-' + ${sub.id}">Подкатегорија</a>
+    </div>
+
+    <p data-testid="product-count" th:text="'Пронајдени производи: ' + ${#lists.size(products)}"></p>
+
+    <div class="product-grid" data-testid="product-list">
+        <th:block th:each="p : ${products}"><div th:replace="~{fragments :: productCard(${p})}"></div></th:block>
+    </div>
+    <p th:if="${#lists.isEmpty(products)}" data-testid="no-products">Нема производи во оваа категорија.</p>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

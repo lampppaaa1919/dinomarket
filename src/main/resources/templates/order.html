@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="mk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Нарачка')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<div th:replace="~{fragments :: messages}"></div>
+
+<main class="container">
+    <div class="alert alert-success" data-testid="order-confirmation">
+        Нарачката е успешна! Број на нарачка: <strong data-testid="order-id" th:text="${order.id}"></strong>
+    </div>
+
+    <table class="cart-table" data-testid="order-lines">
+        <thead>
+        <tr>
+            <th>Производ</th>
+            <th>Количина</th>
+            <th>Износ</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="line : ${order.lines}">
+            <td th:text="${line.productName}"></td>
+            <td th:text="${line.quantity}"></td>
+            <td th:text="${@money.format(line.lineTotal)}"></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <table class="summary">
+        <tr><td>Меѓузбир</td><td th:text="${@money.format(order.subtotal)}"></td></tr>
+        <tr th:if="${order.couponCode}">
+            <td th:text="'Попуст (' + ${order.couponCode} + ')'"></td>
+            <td th:text="'−' + ${@money.format(order.discount)}"></td>
+        </tr>
+        <tr><td>ДДВ</td><td th:text="${@money.format(order.vat)}"></td></tr>
+        <tr><td>Достава</td><td th:text="${@money.format(order.shipping)}"></td></tr>
+        <tr class="total"><td>Вкупно</td><td data-testid="order-total" th:text="${@money.format(order.total)}"></td></tr>
+    </table>
+
+    <p><a th:href="@{/}" data-testid="continue-shopping">Продолжи со купување</a></p>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

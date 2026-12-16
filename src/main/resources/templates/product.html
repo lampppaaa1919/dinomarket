@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="mk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${product.name})}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<div th:replace="~{fragments :: messages}"></div>
+
+<main class="container">
+    <nav th:replace="~{fragments :: breadcrumbs(${path})}"></nav>
+
+    <div class="product-detail">
+        <h1 data-testid="product-name" th:text="${product.name}">Производ</h1>
+        <div class="product-type" data-testid="product-type" th:text="${product.type.label}">Производ</div>
+        <p data-testid="product-description" th:text="${product.description}"></p>
+
+        <div class="price big">
+            <span th:if="${product.discountPercent > 0}" class="old-price" data-testid="product-old-price"
+                  th:text="${@money.format(product.price)}"></span>
+            <span th:if="${product.discountPercent > 0}" class="badge" data-testid="product-discount"
+                  th:text="'-' + ${product.discountPercent} + '%'"></span>
+            <strong data-testid="product-price"
+                    th:text="${@money.format(@priceCalculator.discountedUnitPrice(product))}">0 ден.</strong>
+            <span class="muted" th:text="'+ ДДВ ' + ${product.vatRate.percent} + '%'"></span>
+        </div>
+
+        <p th:unless="${product.service}" data-testid="product-stock"
+           th:text="${product.inStock} ? 'На залиха: ' + ${product.stock} : 'Нема на залиха'"></p>
+        <p th:if="${product.service}" class="muted">Услугата е секогаш достапна и не бара достава.</p>
+
+        <form th:if="${product.inStock}" th:action="@{/cart/add}" method="post" class="add-form" data-testid="add-to-cart-form">
+            <input type="hidden" name="productId" th:value="${product.id}">
+            <label for="quantity">Количина</label>
+            <input id="quantity" type="number" name="quantity" value="1" min="1" th:max="${maxQuantity}"
+                   data-testid="quantity-input">
+            <button type="submit" class="btn-primary" data-testid="add-to-cart">Додај во кошничка</button>
+        </form>
+    </div>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

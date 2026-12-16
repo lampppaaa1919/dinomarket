@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="mk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Почетна')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<div th:replace="~{fragments :: messages}"></div>
+
+<main class="container">
+    <h1>Добредојдовте во DinoMarket</h1>
+
+    <h2>Категории</h2>
+    <div class="category-grid" data-testid="category-list">
+        <div th:each="c : ${categories}" class="category-box">
+            <a th:href="@{/categories/{id}(id=${c.id})}" class="category-title" th:text="${c.name}"
+               th:attr="data-testid='category-' + ${c.id}">Категорија</a>
+            <ul>
+                <li th:each="sub : ${c.children}">
+                    <a th:href="@{/categories/{id}(id=${sub.id})}" th:text="${sub.name}"
+                       th:attr="data-testid='category-' + ${sub.id}">Подкатегорија</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <h2>На попуст</h2>
+    <div class="product-grid" data-testid="discounted-products">
+        <th:block th:each="p : ${discounted}"><div th:replace="~{fragments :: productCard(${p})}"></div></th:block>
+    </div>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>
