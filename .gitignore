@@ -5,3 +5,6 @@ out/
 .vscode/
 .DS_Store
 *.log
+
+# jqwik локална база на паднати примери
+.jqwik-database
