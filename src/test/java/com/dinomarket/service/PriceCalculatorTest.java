@@ -80,6 +80,7 @@ class PriceCalculatorTest {
         @CsvSource({
                 "1000, 0,  1000.00",
                 "1000, 1,  990.00",
+                "1000, 10, 900.00",
                 "1000, 25, 750.00",
                 "1000, 90, 100.00",   // граничен случај: максимален дозволен попуст
                 "790,  20, 632.00"
@@ -300,6 +301,56 @@ class PriceCalculatorTest {
             assertThat(s.total()).isEqualByComparingTo(expected);
             assertThat(s.lines()).hasSize(3);
             assertThat(money("0")).isLessThan(s.total());
+        }
+    }
+
+    // =====================================================================
+    @Nested
+    @DisplayName("Регресиски тестови (пронајдени багови)")
+    class Regression {
+
+        /**
+         * Баг #1, пронајден со jqwik (PriceCalculatorPropertiesTest.couponNeverIncreasesTotal).
+         * Ова е смалениот контрапример што го испечати jqwik, сочуван како фиксен тест,
+         * за багот никогаш повторно да не се врати незабележано.
+         */
+        @Test
+        @DisplayName("Баг #1: 3.000 ден. + купон 1% не смее да чини повеќе од без купон")
+        void couponDoesNotTriggerShipping() {
+            List<PricedItem> items = List.of(new PricedItem(product("3000", 0), 1));
+
+            PriceSummary without = calculator.calculate(items, null);
+            PriceSummary with = calculator.calculate(items, coupon(1, "0", true));
+
+            assertThat(without.total()).isEqualByComparingTo("3540.00");
+            // пред поправката: 2.970 + 534,60 ДДВ + 150 достава = 3.654,60 (повеќе од без купон!)
+            assertThat(with.shipping()).isEqualByComparingTo("0");
+            assertThat(with.total()).isEqualByComparingTo("3504.60");
+            assertThat(with.total()).isLessThan(without.total());
+        }
+
+        @Test
+        @DisplayName("Прагот за достава се проверува на меѓузбирот пред купонот")
+        void shippingThresholdUsesSubtotalBeforeCoupon() {
+            // меѓузбир 3.200 ≥ 3.000 → бесплатна достава, иако по купонот износот е 2.880
+            PriceSummary s = calculator.calculate(
+                    List.of(new PricedItem(product("3200", 0), 1)), coupon(10, "0", true));
+
+            assertThat(s.couponDiscount()).isEqualByComparingTo("320.00");
+            assertThat(s.shipping()).isEqualByComparingTo("0");
+            assertThat(s.total()).isEqualByComparingTo("3398.40");
+        }
+
+        @Test
+        @DisplayName("Купон под прагот за достава: доставата останува, цената се намалува")
+        void couponBelowThresholdStillReducesTotal() {
+            List<PricedItem> items = List.of(new PricedItem(product("2000", 0), 1));
+
+            PriceSummary without = calculator.calculate(items, null);                 // 2.000 + 360 + 150
+            PriceSummary with = calculator.calculate(items, coupon(10, "0", true));   // 1.800 + 324 + 150
+
+            assertThat(without.total()).isEqualByComparingTo("2510.00");
+            assertThat(with.total()).isEqualByComparingTo("2274.00");
         }
     }
 }

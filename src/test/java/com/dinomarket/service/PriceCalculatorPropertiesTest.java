@@ -12,8 +12,6 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import net.jqwik.api.statistics.Statistics;
-
 
 /**
  * ⭐ Property-based тестови со jqwik.
@@ -118,38 +116,24 @@ class PriceCalculatorPropertiesTest {
     }
 
     /**
-     * ВНИМАНИЕ: ова својство НЕ ПОМИНУВА со сегашниот код. Тоа е намерно.
+     * Деловно правило: „Купонот никогаш не смее да ја зголеми цената што ја плаќа купувачот.“
+     * Споредува ВКУПНА цена, вклучително и доставата.
      *
-     * <p>Деловно правило: „Купонот никогаш не смее да ја зголеми цената што ја плаќа купувачот.“</p>
-     *
-     * <p>jqwik наоѓа контрапример: производ од ~3.000 ден. + купон од 1%.
-     * Без купон износот е 3.000 → бесплатна достава. Со купон износот паѓа под 3.000
-     * → се додава достава од 150 ден., па купувачот плаќа ПОВЕЌЕ.</p>
-     *
-     * <p>Ова е баг што примерите во PriceCalculatorTest не го фатија.
-     * Поправката е опишана во README.md (секција „Пронајдени багови“).</p>
-     */
-    /**
-     * Деловно правило: купонот не смее да го зголеми износот на производите + ДДВ.
-     *
-     * <p>Споредбата е без достава, бидејќи купонот може да ја активира доставата
-     * (ако цената падне под FREE_SHIPPING_THRESHOLD) и со тоа вкупната цена
-     * што ја плаќа купувачот да порасне — тоа е очекувано однесување.</p>
+     * <p><b>Баг пронајден со ова својство:</b> во првата верзија прагот за бесплатна достава
+     * се проверуваше на износот ПО купонот. jqwik најде контрапример (по shrinking: производ
+     * од 3.000 ден. + купон 1%): без купон 3.540 ден. (бесплатна достава), со купон 3.654,60 ден.
+     * (2.970 &lt; 3.000 → достава 150). Поправено во PriceCalculator: прагот се проверува на
+     * меѓузбирот пред купонот. Регресиски тест: PriceCalculatorTest → Regression.</p>
      */
     @Property
-    @Label("Купонот никогаш не ја зголемува вкупната цена")
+    @Label("Купонот никогаш не ја зголемува вкупната цена (вклучително и доставата)")
     void couponNeverIncreasesTotal(@ForAll("pricesAroundFreeShipping") BigDecimal price,
                                    @ForAll @IntRange(min = 1, max = 50) int percent) {
         List<PricedItem> items = List.of(new PricedItem(
                 new Product("Производ", "", price, 10, ProductType.PRODUCT, VatRate.STANDARD, 0, null), 1));
 
-        PriceSummary without = calculator.calculate(items, null);
-        PriceSummary with = calculator.calculate(items, new Coupon("TEST", percent, BigDecimal.ZERO, true));
-
-        // Споредуваме износ без достава, бидејќи купонот може да ја активира доставата
-        // (ако цената падне под FREE_SHIPPING_THRESHOLD) и со тоа вкупно да порасне.
-        BigDecimal withoutCoupon = without.total().subtract(without.shipping());
-        BigDecimal withCoupon = with.total().subtract(with.shipping());
+        BigDecimal withoutCoupon = calculator.calculate(items, null).total();
+        BigDecimal withCoupon = calculator.calculate(items, new Coupon("TEST", percent, BigDecimal.ZERO, true)).total();
 
         assertThat(withCoupon).isLessThanOrEqualTo(withoutCoupon);
     }
@@ -209,15 +193,18 @@ class PriceCalculatorPropertiesTest {
                 .ofScale(2);
     }
 
+    /**
+     * Проверка на самите генератори: дали случајните производи ги покриваат сите
+     * типови, стапки на ДДВ и ценовни опсези. jqwik ја печати распределбата во конзолата.
+     */
     @Property
-    @Label("Статистики за производи")
-    void someProperty(@ForAll("products") Product product, @ForAll @IntRange(min = 1, max = 20) int qty) {
-        // примерна проверка (можеш да ја смениш)
+    @Label("Генераторот покрива сите типови, ДДВ стапки и цени")
+    void generatorCoversAllPartitions(@ForAll("products") Product product) {
         assertThat(calculator.discountedUnitPrice(product)).isGreaterThanOrEqualTo(BigDecimal.ZERO);
 
-        Statistics.collect(product.getType());
-        Statistics.collect(product.getVatRate());
-        Statistics.collect(product.getCategory() != null ? product.getCategory().getName() : "без категорија");
-        Statistics.label("цена").collect(product.getPrice().compareTo(new BigDecimal("1000")) > 0 ? "скап" : "евтин");
+        Statistics.label("тип").collect(product.getType());
+        Statistics.label("ДДВ").collect(product.getVatRate());
+        Statistics.label("цена").collect(product.getPrice().compareTo(new BigDecimal("1000")) > 0 ? "над 1.000" : "до 1.000");
+        Statistics.label("попуст").collect(product.getDiscountPercent() == 0 ? "без попуст" : "со попуст");
     }
 }

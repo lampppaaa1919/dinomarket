@@ -21,8 +21,9 @@ import java.util.List;
  *       и меѓузбирот е најмалку минималниот износ на купонот.</li>
  *   <li>ДДВ: се пресметува по ставка, на износот по купонот, според стапката на производот.</li>
  *   <li>Достава: {@value #SHIPPING_FEE} ден. ако кошничката содржи барем еден физички производ
- *       и износот по купонот е помал од {@value #FREE_SHIPPING_THRESHOLD} ден.; инаку бесплатна.
- *       Нарачка само со услуги нема достава.</li>
+ *       и меѓузбирот (ПРЕД купонот) е помал од {@value #FREE_SHIPPING_THRESHOLD} ден.; инаку бесплатна.
+ *       Нарачка само со услуги нема достава. Прагот се проверува пред купонот за купонот
+ *       никогаш да не ја зголеми цената (баг пронајден со jqwik, види README).</li>
  *   <li>Вкупно = меѓузбир − попуст од купон + ДДВ + достава.</li>
  * </ol>
  */
@@ -87,7 +88,9 @@ public class PriceCalculator {
         }
 
         BigDecimal couponDiscount = subtotal.subtract(afterCoupon);
-        BigDecimal shipping = calculateShipping(afterCoupon, hasPhysicalProduct);
+        // Прагот за бесплатна достава се проверува на меѓузбирот ПРЕД купонот.
+        // (Порано беше afterCoupon, па купон можеше да ја активира доставата и да ја зголеми цената.)
+        BigDecimal shipping = calculateShipping(subtotal, hasPhysicalProduct);
         BigDecimal total = afterCoupon.add(vat).add(shipping);
 
         return new PriceSummary(
@@ -101,11 +104,11 @@ public class PriceCalculator {
                 coupon != null && !couponApplies);
     }
 
-    BigDecimal calculateShipping(BigDecimal amountAfterCoupon, boolean hasPhysicalProduct) {
+    BigDecimal calculateShipping(BigDecimal subtotal, boolean hasPhysicalProduct) {
         if (!hasPhysicalProduct) {
             return zero();
         }
-        if (amountAfterCoupon.compareTo(BigDecimal.valueOf(FREE_SHIPPING_THRESHOLD)) >= 0) {
+        if (subtotal.compareTo(BigDecimal.valueOf(FREE_SHIPPING_THRESHOLD)) >= 0) {
             return zero();
         }
         return scale(BigDecimal.valueOf(SHIPPING_FEE));
