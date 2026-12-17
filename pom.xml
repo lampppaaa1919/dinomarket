@@ -129,6 +129,7 @@
                     <!-- Spring тестовите се бавни и сервисите во нив се mock-ирани, па не убиваат мутанти -->
                     <excludedTestClasses>
                         <param>com.dinomarket.web.*</param>
+                        <param>com.dinomarket.integration.*</param>
                         <param>com.dinomarket.DinoMarketApplicationTests</param>
                     </excludedTestClasses>
                     <mutators>

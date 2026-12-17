@@ -127,6 +127,7 @@ npx -p newman -p newman-reporter-htmlextra newman run postman/DinoMarket.postman
 | JUnit 5 + Mockito | `service/CatalogServiceTest` | подкатегории на сите нивоа, патека, пребарување |
 | ⭐ **Spring MVC Test (MockMvc)** | `web/CartControllerTest` | HTML страници: view, model, redirect, flash пораки |
 | ⭐ **Spring MVC Test (MockMvc)** | `web/api/CartApiControllerTest` | REST API: статус кодови, JSON, валидација, грешки |
+| Интеграциски тестови (`@SpringBootTest` + вистински Tomcat) | `integration/ApiIntegrationTest` | API → сервис → база без mock-ови: цела купувачка, залиха во базата, сесии, „сè или ништо“ меѓу двајца купувачи |
 | ⭐ **PIT** (mutation testing) | — (ги користи тестовите погоре) | mutation score за `service.*` и `model.*` |
 | ⭐ **JaCoCo** | — | покриеност на кодот (линии, гранки) |
 | Postman + ⭐ **Newman** | `postman/DinoMarket.postman_collection.json` | 47 барања, 119 проверки врз вистинската апликација |
