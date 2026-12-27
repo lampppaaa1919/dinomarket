@@ -61,6 +61,14 @@
             <version>1.9.3</version>
             <scope>test</scope>
         </dependency>
+
+        <!-- ⭐ WireMock: мокирање на надворешно HTTP API (нова алатка) -->
+        <dependency>
+            <groupId>org.wiremock</groupId>
+            <artifactId>wiremock-standalone</artifactId>
+            <version>3.13.1</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

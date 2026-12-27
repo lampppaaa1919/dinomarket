@@ -1,0 +1,8 @@
+[
+  {"sku": "SUP-1001", "name": "Таблет Ptero Tab 10", "description": "10.1\" екран, 64 GB", "price": 11990, "stock": 12, "vatPercent": 18, "category": "Електроника"},
+  {"sku": "SUP-1002", "name": "Безжични слушалки Dino Buds", "description": "Bluetooth 5.3, до 24 часа батерија", "price": 2490, "stock": 30, "vatPercent": 18, "category": "Додатоци"},
+  {"sku": "SUP-1003", "name": "Паметен часовник Raptor Watch", "description": "Мерење пулс и GPS", "price": 5990, "stock": 7, "vatPercent": 18, "category": "Додатоци"},
+  {"sku": "SUP-2001", "name": "Портокали (1 kg)", "description": "Слатки портокали", "price": 85, "stock": 120, "vatPercent": 5, "category": "Овошје и зеленчук"},
+  {"sku": "SUP-3001", "name": "Топка за фудбал", "description": "Големина 5", "price": 1190, "stock": 20, "vatPercent": 18, "category": "Спорт"},
+  {"sku": "SUP-3002", "name": "Подлога за вежбање", "description": "180 x 60 cm, 8 mm", "price": 890, "stock": 0, "vatPercent": 18, "category": "Спорт"}
+]

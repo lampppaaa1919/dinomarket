@@ -1874,6 +1874,209 @@
           ]
         }
       ]
+    },
+    {
+      "name": "5. Добавувач (надворешно API)",
+      "item": [
+        {
+          "name": "Понуда од надворешното API",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/supplier/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "supplier",
+                "products"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"6 производи во понудата\", () => pm.expect(pm.response.json()).to.have.lengthOf(6));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Увоз на производите во каталогот",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/supplier/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "supplier",
+                "import"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "// при повторно извршување производите се веќе увезени (skipped)",
+                  "pm.test(\"Сите 6 се увезени или веќе постојат\", () => pm.expect(r.imported.length + r.skipped.length).to.eql(6));",
+                  "pm.test(\"Нема одбиени\", () => pm.expect(r.rejected).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Увезениот производ е во каталогот",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?search=Ptero",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Ptero"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json()[0];",
+                  "pm.test(\"Таблет Ptero Tab 10, 11.990 ден.\", () => { pm.expect(p.name).to.eql(\"Таблет Ptero Tab 10\"); pm.expect(p.price).to.eql(11990); });",
+                  "pm.collectionVariables.set(\"supplierProductId\", p.id);",
+                  "pm.collectionVariables.set(\"supplierStock\", p.stock);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Увезениот производ во кошничка",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"productId\": {{supplierProductId}}, \"quantity\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Вкупно 14.148,20 (со ДДВ, бесплатна достава)\", () => pm.expect(pm.response.json().total).to.eql(14148.2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Нарачка на увезениот производ → 201",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/checkout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "checkout"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Залихата е намалена за 1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{supplierProductId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{supplierProductId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Залиха −1\", () => pm.expect(pm.response.json().stock).to.eql(Number(pm.collectionVariables.get(\"supplierStock\")) - 1));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [

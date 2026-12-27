@@ -43,6 +43,10 @@ public class Product {
     @ManyToOne(fetch = FetchType.LAZY)
     private Category category;
 
+    /** Шифра кај добавувачот; null за сопствени производи. */
+    @Column(unique = true)
+    private String supplierSku;
+
     protected Product() {
     }
 
@@ -128,5 +132,13 @@ public class Product {
 
     public Category getCategory() {
         return category;
+    }
+
+    public String getSupplierSku() {
+        return supplierSku;
+    }
+
+    public void setSupplierSku(String supplierSku) {
+        this.supplierSku = supplierSku;
     }
 }

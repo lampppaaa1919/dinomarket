@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
  *   <tr><td>NotFoundException</td><td>404 Not Found</td></tr>
  *   <tr><td>InsufficientStockException</td><td>409 Conflict</td></tr>
  *   <tr><td>InvalidQuantityException, InvalidCouponException, EmptyCartException, невалиден JSON</td><td>400 Bad Request</td></tr>
+ *   <tr><td>SupplierUnavailableException</td><td>502 Bad Gateway</td></tr>
  * </table>
  */
 @RestControllerAdvice(basePackageClasses = ApiExceptionHandler.class)
@@ -35,6 +36,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(InsufficientStockException.class)
     public ResponseEntity<ApiError> conflict(InsufficientStockException e, HttpServletRequest request) {
         return error(HttpStatus.CONFLICT, e.getMessage(), request);
+    }
+
+    @ExceptionHandler(SupplierUnavailableException.class)
+    public ResponseEntity<ApiError> badGateway(SupplierUnavailableException e, HttpServletRequest request) {
+        return error(HttpStatus.BAD_GATEWAY, e.getMessage(), request);
     }
 
     @ExceptionHandler(DinoMarketException.class)

@@ -49,6 +49,8 @@ H2 конзола: http://localhost:8080/h2-console (JDBC URL: `jdbc:h2:mem:dino
 | DELETE | `/api/cart/coupon` | | Отстранување купон |
 | POST | `/api/checkout` | | Нарачка → **201 Created** + `Location` |
 | GET | `/api/orders/{id}` | | Детали за нарачка |
+| GET | `/api/supplier/products` | | Понуда од надворешното API на добавувачот |
+| POST | `/api/supplier/import` | | Увоз на понудата во каталогот |
 
 Статус кодови при грешка (тело: `{status, error, message, path, timestamp}`):
 
@@ -57,11 +59,26 @@ H2 конзола: http://localhost:8080/h2-console (JDBC URL: `jdbc:h2:mem:dino
 | 400 Bad Request | невалидна количина, невалиден/неактивен купон, празна кошничка, невалиден JSON |
 | 404 Not Found | непостоечки производ, категорија или нарачка |
 | 409 Conflict | нема доволно залиха |
+| 502 Bad Gateway | добавувачот не е достапен |
+
+## Надворешно API (добавувач)
+
+```
+POST /api/supplier/import → SupplierService → SupplierClient → HTTP GET {supplier.api.url}/products
+                                  ↓
+                               H2 база → каталог, кошничка, нарачка
+```
+
+Стандардно `supplier.api.url` покажува на **мокирано API** во истата апликација (`/mock-supplier/products`),
+што ги враќа производите од `src/main/resources/mock-supplier/products.json`. За други производи, смени го тој фајл.
+За вистинско API, во `application.properties` смени ја адресата и стави `supplier.mock.enabled=false`.
+
+При увоз: веќе увезен производ (ист `sku`) се прескокнува, а невалиден (без цена, непозната ДДВ стапка...) се одбива.
 
 ## Postman / Newman
 
-Колекцијата `postman/DinoMarket.postman_collection.json` има **47 барања и 119 тестови**
-(каталог, кошничка, валидација, купони, пресметки, нарачка).
+Колекцијата `postman/DinoMarket.postman_collection.json` има **53 барања и 131 тест**
+(каталог, кошничка, валидација, купони, пресметки, нарачка, добавувач).
 
 **Во Postman:** Import → избери го фајлот → десен клик на колекцијата → **Run collection**.
 Барањата мора да се извршуваат по редослед, бидејќи делат кошничка и променливи.
@@ -128,9 +145,11 @@ npx -p newman -p newman-reporter-htmlextra newman run postman/DinoMarket.postman
 | ⭐ **Spring MVC Test (MockMvc)** | `web/CartControllerTest` | HTML страници: view, model, redirect, flash пораки |
 | ⭐ **Spring MVC Test (MockMvc)** | `web/api/CartApiControllerTest` | REST API: статус кодови, JSON, валидација, грешки |
 | Интеграциски тестови (`@SpringBootTest` + вистински Tomcat) | `integration/ApiIntegrationTest` | API → сервис → база без mock-ови: цела купувачка, залиха во базата, сесии, „сè или ништо“ меѓу двајца купувачи |
+| JUnit 5 + Mockito | `service/SupplierServiceTest` | увоз од добавувач: мапирање, дупликати, невалидни производи |
+| ⭐ **WireMock** + `@SpringBootTest` | `integration/SupplierIntegrationTest` | надворешно API преку вистински HTTP: увоз → продажба, грешки 500/404, невалиден JSON, прекин, timeout |
 | ⭐ **PIT** (mutation testing) | — (ги користи тестовите погоре) | mutation score за `service.*` и `model.*` |
 | ⭐ **JaCoCo** | — | покриеност на кодот (линии, гранки) |
-| Postman + ⭐ **Newman** | `postman/DinoMarket.postman_collection.json` | 47 барања, 119 проверки врз вистинската апликација |
+| Postman + ⭐ **Newman** | `postman/DinoMarket.postman_collection.json` | 53 барања, 131 проверка врз вистинската апликација |
 
 ### Стартување
 
@@ -178,9 +197,10 @@ BigDecimal shipping = calculateShipping(subtotal, hasPhysicalProduct);
 src/main/java/com/dinomarket/
 ├── model/        ентитети (Category, Product, Coupon, CustomerOrder) и Cart
 ├── repository/   Spring Data JPA репозиториуми
-├── service/      бизнис логика (PriceCalculator, CartService, CheckoutService, CatalogService)
+├── service/      бизнис логика (PriceCalculator, CartService, CheckoutService, CatalogService, SupplierService)
+├── supplier/     клиент за надворешното API и мокираното API
 ├── web/          UI контролери (CatalogController, CartController)
-│   └── api/      REST API (CatalogApiController, CartApiController, ApiExceptionHandler, dto/)
+│   └── api/      REST API (CatalogApiController, CartApiController, SupplierApiController, ApiExceptionHandler, dto/)
 ├── exception/    бизнис исклучоци
 └── config/       DataSeeder (почетни податоци)
 postman/          Postman колекција за REST API-то

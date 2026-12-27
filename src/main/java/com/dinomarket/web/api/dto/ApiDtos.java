@@ -117,6 +117,10 @@ public final class ApiDtos {
         }
     }
 
+    /** Резултат од увоз: увезени производи, и sku на прескокнатите и одбиените. */
+    public record ImportResultDto(List<ProductDto> imported, List<String> skipped, List<String> rejected) {
+    }
+
     /** Тело на одговор при грешка. */
     public record ApiError(int status, String error, String message, String path, LocalDateTime timestamp) {
     }
